@@ -133,3 +133,7 @@ info@brewpage.app or [GitHub issues](https://github.com/kochetkov-ma/llama-index
 ## License
 
 [MIT](https://github.com/kochetkov-ma/llama-index-tools-brewpage/blob/main/LICENSE)
+
+---
+
+Also by the author: [Yasna](https://yasna.bot) — a personal AI assistant for work and family: reminders, shopping, budget and plans in one chat.
