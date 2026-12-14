@@ -3,6 +3,8 @@ name: ci
 on:
   push:
     branches: [main]
+    # Guides still run the full PR checks; skip their duplicate post-merge runs.
+    paths-ignore: ['AGENTS.md', 'CLAUDE.md']
   pull_request:
 
 permissions:
