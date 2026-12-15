@@ -11,8 +11,10 @@ LlamaIndex tool spec that publishes HTML, Markdown, JSON, key-value stores and f
 ## Install
 
 ```bash
-pip install llama-index-tools-brewpage==0.2.0
+pip install llama-index-tools-brewpage==0.2.1
 ```
+
+Works with `llama-index-core` 0.13 and 0.14 on Python 3.10 and newer.
 
 ## Usage
 
@@ -100,7 +102,7 @@ The private `management_link` opens the publication's Data tab for the author. V
 
 ## Limits
 
-- Hosting is temporary: publications expire after 15 days by default, `ttl_days` 1-30.
+- Hosting is temporary: `ttl_days` sets how long a publication stays.
 - Without `namespace` a publication is private: unlisted and not indexed, but anyone with the link can open it. Add `password` to restrict reads.
 - `namespace="public"` lists pages in the public gallery and search engines. Never put secrets or personal data there.
 - Size caps: HTML 5 MB, JSON 1 MB, KV value 1 MB, file 5 MB (video 20 MB). Current values: [brewpage.app/api/limits](https://brewpage.app/api/limits).
