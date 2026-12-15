@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "llama-index-tools-brewpage"
-version = "0.2.0"
+version = "0.2.1"
 description = "LlamaIndex tool spec for BrewPage: publish HTML, Markdown, JSON, KV stores and files to brewpage.app and get a shareable URL."
 readme = "README.md"
 license = "MIT"
@@ -18,8 +18,8 @@ classifiers = [
     "Intended Audience :: Developers",
 ]
 dependencies = [
-    "llama-index-core==0.14.25",
-    "httpx==0.28.1",
+    "llama-index-core>=0.13.0,<0.15.0",
+    "httpx>=0.28.1,<1.0.0",
 ]
 
 [project.urls]
