@@ -2,7 +2,7 @@
 
 For tool registration and error dictionaries, see [BrewPageToolSpec](llama_index/tools/brewpage/base.py). For transport and owner reuse, see the [client](llama_index/tools/brewpage/client.py). Keep the [README examples](README.md) and [mocked tests](tests/test_tools.py) aligned with the public methods.
 
-From the repository root, follow [CI](.github/workflows/ci.yml):
+Run the locked local checks and build from the repository root. Then follow [CI](.github/workflows/ci.yml) to test the wheel with both `lowest-direct` and `highest` dependency resolution.
 ```sh
 uv sync --locked --group test
 uv run pytest -q
