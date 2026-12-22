@@ -1,0 +1,85 @@
+# Values of this review. An edit here changes no file: /brewcode:superreview-setup upgrade "<what changed>" does.
+@@ PROJECT_NAME
+llama-index-tools-brewpage
+@@ ARBITER_AGENT
+general-purpose
+@@ SCOPE_AGENT
+task-tracker
+@@ TRACKER_LABEL
+.claude/features board and GitHub issues (read-only)
+@@ SPEC_LOCATION
+.claude/features/tasks/*/spec*.md, .claude/features/tasks/*/design.md
+@@ PLAN_LOCATION
+.claude/features/**
+@@ POLICY_LOCATION
+AGENTS.md, CLAUDE.md, .claude/rules/**, .claude/convention/**
+@@ TEAM_NOTE
+users of the published PyPI package consume the surfaces below
+@@ PATHSPEC
+'*.py' 'pyproject.toml' 'uv.lock' '.github/workflows/*.yml'
+@@ BOARD_DIRS
+'.claude/features'
+@@ TASK_ID_RE
+(LIB|TEST|REL)-[0-9]+
+@@ FILE_GROUP_MAP
+| Group | Paths | Agent |
+|---|---|---|
+| library | `llama_index/**` | `library-dev` |
+| tests | `tests/**` | `test-engineer` |
+| package, CI and guides | `pyproject.toml`, `uv.lock`, `.github/workflows/**`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `LICENSE`, `.gitignore` | `release-engineer` |
+| everything else | all other paths | `DEGRADED -> Explore` |
+@@ RULE_POINTER_TABLE
+| File | What it decides |
+|---|---|
+| `AGENTS.md` | module roles, the CI commands, `BREWPAGE_LIVE` stays unset, no real tokens or links, no tag or publish during setup maintenance |
+| `CLAUDE.md` | points to `AGENTS.md` |
+| `.claude/convention/project-architecture.md` | namespace package, the places of the version, release and wheel test, dependency ranges |
+| `.claude/convention/reference-patterns.md` | which code to copy for a tool, an endpoint, a setting or a response field |
+| `.claude/convention/testing-conventions.md` | test helpers, their traps, the live test |
+| `.claude/rules/convention.md` | when to open the convention documents |
+| `.claude/rules/semble-first.md` | which search tool to use |
+| `.claude/rules/tasks.md` | how tasks on the board change |
+@@ FOCUS_TABLE
+| Rank | Focus |
+|---|---|
+| 1 | correctness |
+| 2 | architecture and borders |
+| 3 | reuse |
+| 4 | pinned versions |
+| 5 | business requirements |
+@@ SHARED_SURFACES_TABLE
+| Surface | Paths | Who depends on it |
+|---|---|---|
+| Public tools: names, parameters, descriptions, result keys | `llama_index/tools/brewpage/base.py` | agents and prompts of the package's users |
+| Public exports and client | `llama_index/tools/brewpage/__init__.py`, `llama_index/tools/brewpage/client.py` | code that imports `BrewPageClient`, `BrewPageError`, `BrewPageToolSpec` |
+| Dependency ranges and metadata | `pyproject.toml`, `uv.lock` | every installation from PyPI, both workflows |
+| CI and release workflows | `.github/workflows/*.yml` | every pull request and the PyPI release |
+@@ GATES
+gate sync . uv.lock uv sync --locked --group test
+gate test . pyproject.toml uv run pytest -q
+gate build . pyproject.toml uv build
+@@ PROJECT_INVARIANTS_TABLE
+| Invariant | This project | Drift signal |
+|---|---|---|
+| Planned scale | not stated in this project; it is a small published library with 4 tools and one synchronous client (`llama_index/tools/brewpage/`) | `intent#scale`: retry queues, connection pools, caches or an async twin of the client that nobody asked for |
+| Testing policy | mocked tests in `tests/test_tools.py`; the one live test stays off unless `BREWPAGE_LIVE` is set (`AGENTS.md`) | `intent#tests`: a new test that calls production without the `live` marker and the `skipif` |
+| Dependency policy | two runtime dependencies as ranges, `llama-index-core` and `httpx`; `pytest` pinned in the `test` group (`pyproject.toml`) | `intent#deps`: a third runtime dependency, or a range narrowed to one exact version |
+| File layout policy | one package `llama_index/tools/brewpage/` with `base.py` and `client.py`, no `__init__.py` in `llama_index/` or `llama_index/tools/` (`.claude/convention/project-architecture.md`) | `intent#files`: a new module or helper package for a change that fits in `base.py` or `client.py` |
+| Architecture stance | `BrewPageToolSpec` describes tools and turns errors into dictionaries, `BrewPageClient` owns transport and owner reuse (`AGENTS.md`) | `intent#arch`: HTTP calls, headers or environment variables in `base.py` |
+@@ DRIFT_EXAMPLES_TABLE
+| Rule | Looks like here |
+|---|---|
+| `intent#deps` | `requests` or a retry library next to `httpx` in `pyproject.toml` |
+| `intent#policy` | a version tag, a PyPI publish or a real owner token or management link in an example, a log or a commit message; `AGENTS.md` forbids each |
+| `intent#skip` | a public method changed in `base.py` while the README example or the mocked test still shows the old behaviour |
+| `intent#indirection` | a base class or registry around the four entries of `spec_functions` |
+| `intent#scope` | a version bump in `pyproject.toml`, `uv.lock`, `USER_AGENT` or the README install line inside a change that did not ask for a release |
+@@ EVIDENCE_COMMANDS_BASH
+```bash
+git diff --stat 'HEAD'
+git log --oneline -10
+git status --short
+git diff --name-only --diff-filter=A 'HEAD'
+git diff 'HEAD' -- 'pyproject.toml'
+git ls-files 'tests/*.py' | wc -l
+```
