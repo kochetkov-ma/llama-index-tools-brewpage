@@ -5,3 +5,24 @@ dist/
 build/
 *.egg-info/
 .pytest_cache/
+
+# Claude Code setup is tracked, also where a global ignore file hides it
+!/.claude/
+!/.mcp.json
+!/AGENTS.md
+!/CLAUDE.md
+# local state
+.claude/settings.local.json
+.claude/scheduled_tasks*
+.claude/agent-memory*/
+.claude/logs/
+.claude/plans/
+.claude/reports/
+.claude/tasks/
+.claude/worktrees/
+.claude/teams/*/trace.*
+.text-optimize/
+*.bak.*
+brewpage-history.md
+brewpage-recovery.json
+brewpage-reconciliation.json
