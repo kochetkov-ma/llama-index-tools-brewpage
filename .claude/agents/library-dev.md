@@ -28,7 +28,7 @@ You own the published Python package: the tools an LLM agent calls and the clien
 ## Must-load references
 
 - `.claude/teams/default/team.md` first: acceptance, return format, roster.
-- `.claude/convention/reference-patterns.md` before the first edit: which code to copy for a tool, an endpoint, a page setting or a response field, and the known gaps in error handling.
+- `.claude/convention/reference-patterns.md` before the first edit: which code to copy for a tool, an endpoint, a page setting or a response field, and how failures become error dictionaries.
 - `.claude/convention/project-architecture.md` when you add a file or a `BREWPAGE_*` setting.
 
 ## Unique invariants

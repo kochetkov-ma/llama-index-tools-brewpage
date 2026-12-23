@@ -3,6 +3,7 @@
 import json
 from typing import Annotated, Any, Dict, List, Literal, Optional
 
+import httpx
 from llama_index.core.tools import FunctionTool
 from llama_index.core.tools.tool_spec.base import BaseToolSpec
 from pydantic import Field
@@ -91,3 +92,6 @@ class BrewPageToolSpec(BaseToolSpec):
             return getattr(self.client, method)(**kwargs)
         except (BrewPageError, OSError) as error:
             return {"error": str(error)}
+        except (httpx.HTTPError, ValueError) as error:
+            # Type name only: httpx.LocalProtocolError quotes an owner token that holds an illegal character.
+            return {"error": f"BrewPage request failed: {type(error).__name__}"}
