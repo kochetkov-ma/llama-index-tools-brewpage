@@ -26,17 +26,16 @@ You prove what a user of the package sees: the exact request each tool sends, th
 ## Must-load references
 
 - `.claude/teams/default/team.md` first: acceptance, return format, roster.
-- `.claude/convention/testing-conventions.md` before the first edit: which helper to use, its traps, and the assert message of the live test that must not be copied.
+- `.claude/convention/testing-conventions.md` before the first edit: which helper to use, its traps, and how the live test keeps secrets out of its output.
 - `.claude/convention/project-architecture.md` when a test reads a file or needs a new package: CI runs the tests a second time away from the repository, against the installed wheel.
 
 ## Unique invariants
 
 - Leave `BREWPAGE_LIVE` unset. With the value `1` the live test creates a real publication on production. Run it only when the task says that the owner asked for a live run. The command in the Development section of `README.md` sets the variable, so do not copy it for a normal check.
-- A failing live test prints a real owner token and a real management link, because its assert message holds the whole result. Never pass that output on, neither in your return nor in a report file.
+- A failing live test must show neither the owner token nor the management link, also not with `--showlocals`: only the shape from `_live_shape` may reach a local or a message. `test_failing_live_check_reports_shape_without_secrets` checks this.
 - Test data holds no real token, link or hostname. Use the values that are there: `tok-1`, `bpm_FixtureKey0000000000000000000000`, `www.example.com`.
 - Every mocked test passes `httpx.MockTransport` to the client. A `BrewPageClient` without `transport` talks to production.
 - The mocked tests do not clear the environment: with `BREWPAGE_BASE_URL` set in the shell most of them fail on the URL. List the names with `env | cut -d= -f1 | rg '^BREWPAGE_'` before you look for a defect in the code; plain `printenv` would print the owner token.
-- httpx timeouts and connection errors leave a tool as exceptions today, and no test covers them. A test that expects `{"error": ...}` for them needs a change by library-dev first.
 
 ## Unique verification
 

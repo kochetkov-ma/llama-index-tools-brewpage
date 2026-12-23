@@ -3,6 +3,7 @@ import os
 import re
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier, Lock, local
+from unittest.mock import Mock
 
 import httpx
 import pytest
@@ -257,21 +258,87 @@ def test_concurrent_publications_share_bootstrap_owner_without_serializing_owned
     ), "Concurrent creates keep one owner, exact receipts and request count, while owned transport stays parallel"
 
 
+@pytest.mark.parametrize(
+    ("owner_token", "outcome", "error_name"),
+    [
+        ("tok-1", lambda: httpx.ReadTimeout("The read operation timed out"), "ReadTimeout"),
+        ("tok-1", lambda: httpx.ConnectError("[Errno 61] Connection refused"), "ConnectError"),
+        ("tok-1", lambda: httpx.Response(201, text="<html>gateway</html>"), "JSONDecodeError"),
+        ("tok-1", lambda: httpx.Response(201, content=b'{"id": "caf\xe9"}'), "UnicodeDecodeError"),
+        ("tok-1\n", lambda: httpx.LocalProtocolError("Illegal header value b'tok-1\\n'"), "LocalProtocolError"),
+    ],
+    ids=["read-timeout", "connect-error", "non-json-body", "non-utf8-body", "illegal-owner-token"],
+)
+@pytest.mark.parametrize(
+    ("tool_index", "args"),
+    [(0, {"content": "# Hi"}), (1, {"json_text": "{}"}), (2, {"key": "k", "value": "v"}), (3, {"path": "{tmp}/notes.txt"})],
+    ids=["page", "json", "kv", "file"],
+)
+def test_transport_failure_becomes_tool_message(tmp_path, tool_index, args, owner_token, outcome, error_name):
+    # GIVEN a transport whose only reply is a network failure or a 201 without JSON
+    (tmp_path / "notes.txt").write_text("hello")
+    transport = Mock(side_effect=[outcome()])
+    client = BrewPageClient(owner_token=owner_token, namespace="my", transport=httpx.MockTransport(transport))
+    tool = BrewPageToolSpec(client=client).to_tool_list()[tool_index]
+    resolved = json.loads(json.dumps(args).replace("{tmp}", str(tmp_path)))
+
+    # WHEN the agent calls the tool
+    result = tool.call(**resolved).raw_output
+
+    # THEN one request was made and the error names only the failure type: its text can quote the owner token
+    assert (result, transport.call_count) == ({"error": f"BrewPage request failed: {error_name}"}, 1), (
+        f"tool {tool.metadata.name} returned {result} after {transport.call_count} requests")
+
+
+def _live_shape(result):
+    # Must not raise: a traceback through this frame would print the receipt.
+    def matches(field, pattern):
+        value = result.get(field)
+        return isinstance(value, str) and bool(re.fullmatch(pattern, value))
+
+    return {
+        "namespace": result.get("namespace"),
+        "url": matches("url", r"https://([a-z0-9-]+\.)*brewpage\.app/\S+"),
+        "owner_token": matches("owner_token", r"\S{16,}"),
+        "management_link": matches("management_link", r"https://brewpage\.app/manage/html/my/\w+#k=bpm_[A-Za-z0-9]{32}"),
+    }
+
+
 @pytest.mark.live
 @pytest.mark.skipif(os.environ.get("BREWPAGE_LIVE") != "1", reason="set BREWPAGE_LIVE=1 to hit production")
 def test_live_private_markdown_page():
     # GIVEN the real API and the private 'my' namespace
     tool = BrewPageToolSpec(client=BrewPageClient(namespace="my")).to_tool_list()[0]
 
-    # WHEN a short Markdown page is published for one day
-    result = tool.call(content="# llama-index-tools-brewpage smoke\n\nPrivate test page.", format="markdown", ttl_days=1).raw_output
+    # WHEN a short Markdown page is published for one day; no local may hold the receipt, pytest prints locals
+    shape = _live_shape(tool.call(content="# llama-index-tools-brewpage smoke\n\nPrivate test page.",
+                                  format="markdown", ttl_days=1).raw_output)
 
     # THEN a private brewpage.app link, a keyed management link and an owner token come back
-    shape = {
-        "namespace": result["namespace"],
-        "url": bool(re.fullmatch(r"https://([a-z0-9-]+\.)*brewpage\.app/\S+", result["url"])),
-        "owner_token": bool(re.fullmatch(r"\S{16,}", result["owner_token"])),
-        "management_link": bool(re.fullmatch(r"https://brewpage\.app/manage/html/my/\w+#k=bpm_[A-Za-z0-9]{32}",
-                                             str(result["management_link"]))),
-    }
-    assert shape == {"namespace": "my", "url": True, "owner_token": True, "management_link": True}, f"live result {json.dumps(result)}"
+    assert shape == {"namespace": "my", "url": True, "owner_token": True, "management_link": True}, f"live result shape {shape}"
+
+
+@pytest.mark.parametrize(
+    ("reply_fields", "shape"),
+    [
+        ({}, {"namespace": "my", "url": True, "owner_token": False, "management_link": True}),
+        ({"link": None}, {"namespace": "my", "url": False, "owner_token": False, "management_link": True}),
+    ],
+    ids=["short-owner-token", "missing-link"],
+)
+def test_failing_live_check_reports_shape_without_secrets(monkeypatch, reply_fields, shape):
+    # GIVEN the live test bound to a mocked API whose receipt cannot pass its checks
+    management_link = "https://brewpage.app/manage/html/my/abc123#k=bpm_FixtureKey0000000000000000000000"
+    client = _recording_client(201, _api_reply("html", {"manageUrl": management_link, **reply_fields}), [])
+    monkeypatch.setitem(globals(), "BrewPageClient", lambda namespace: client)
+
+    # WHEN it fails and pytest renders it at its most verbose, without this test's own frame
+    with pytest.raises(AssertionError) as failure:
+        test_live_private_markdown_page()
+    rendered = str(failure.getrepr(showlocals=True, funcargs=True, style="long", truncate_locals=False,
+                                   truncate_args=False, tbfilter=lambda info: info.traceback[1:]))
+
+    # THEN the report names the failed checks and holds neither the owner token nor the management link
+    secrets = ("tok-1", "#k=bpm_FixtureKey0000000000000000000000", "https://brewpage.app/manage/html/my/abc123")
+    assert ([secret for secret in secrets if secret in rendered], f"live result shape {shape}" in rendered) == (
+        [], True), f"live failure report leaks a secret or hides the shape:\n{rendered}"

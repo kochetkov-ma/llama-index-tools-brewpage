@@ -14,8 +14,8 @@ last_updated: "2026-12-22"
 | New tool | `llama_index/tools/brewpage/base.py::BrewPageToolSpec.create_kv_store` | add its name at the END of `spec_functions`: `tests/test_tools.py` picks tools by position; the docstring is sent to the model as the description, so keep it one plain sentence |
 | Tool list | `llama_index/tools/brewpage/base.py::BrewPageToolSpec.to_tool_list` | the override stays: without an explicit description llama-index-core puts the whole signature into it, and the `_HANDOFF` text is lost |
 | Shared parameters | `llama_index/tools/brewpage/base.py::Namespace` | reuse `Ttl`, `Password`, `Namespace`; their text reaches the model, so a local copy drifts |
-| Tool that parses its input | `llama_index/tools/brewpage/base.py::BrewPageToolSpec.publish_json` | catch the `ValueError` in the tool and return `{"error": ...}`; `_call` does not catch it |
-| Failure of a client call | `llama_index/tools/brewpage/base.py::BrewPageToolSpec._call` | only `BrewPageError` and `OSError` become `{"error": ...}`; httpx timeouts and connection errors are neither and still raise |
+| Tool that parses its input | `llama_index/tools/brewpage/base.py::BrewPageToolSpec.publish_json` | catch the `ValueError` in the tool and return `{"error": ...}` with its text; `_call` never sees it |
+| Failure of a client call | `llama_index/tools/brewpage/base.py::BrewPageToolSpec._call` | `BrewPageError` and `OSError` keep their text; `httpx.HTTPError` and `ValueError` give only the type name, because their text can quote the owner token; `BrewPageClient` itself still raises them |
 
 ## HTTP client
 
