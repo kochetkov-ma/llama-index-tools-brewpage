@@ -1,5 +1,6 @@
 ---
 name: release-engineer
+update_every: 10d
 description: "Maintains package metadata, dependencies, CI, the PyPI release path, README.md and AGENTS.md. Triggers: version bump, release, dependency range, uv.lock, CI workflow, update README."
 model: inherit
 maxTurns: 80

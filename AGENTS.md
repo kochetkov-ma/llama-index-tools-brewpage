@@ -1,3 +1,8 @@
+---
+last_updated: "2026-12-24"
+update_every: 10d
+---
+
 # LlamaIndex BrewPage
 
 See [BrewPageToolSpec](llama_index/tools/brewpage/base.py) for tool registration and error dictionaries, the [client](llama_index/tools/brewpage/client.py) for transport and owner reuse. Keep [README examples](README.md) and [mocked tests](tests/test_tools.py) aligned with public methods.
