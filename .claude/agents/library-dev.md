@@ -1,5 +1,6 @@
 ---
 name: library-dev
+update_every: 10d
 description: "Changes the BrewPage tool spec and HTTP client in llama_index/tools/brewpage/. Triggers: new tool, tool parameter, tool description, API field, owner token reuse, client error."
 model: inherit
 maxTurns: 120

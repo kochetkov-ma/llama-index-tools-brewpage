@@ -1,5 +1,6 @@
 ---
 name: test-engineer
+update_every: 10d
 description: "Writes and repairs the mocked and live pytest tests in tests/. Triggers: add a test, failing test, flaky test, mock the API, test coverage, live test."
 model: inherit
 maxTurns: 60
